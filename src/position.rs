@@ -158,7 +158,7 @@ impl Board {
                 self.bitboards[self.pieces[idx] as usize].set(idx);
 
                 // idx = (idx as isize + dir) as usize;
-                idx = if dir > 0 {idx + dir as usize} else {idx - (-dir) as usize};
+                idx = if dir > 0 {idx + dir as usize} else {idx - (-dir) as usize}; //TODO what the hell was i cooking here??????
                 count -= drop as u8;
                 self.stacks[idx].put(hand >> count, drop);
                 self.heights[idx] += drop as u8;

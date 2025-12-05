@@ -18,8 +18,6 @@ fn crelu(x: i16) -> i32 {
 
 
 struct NNUE6 {
-    feature_weights: [Accumulator; INPUT_SIZE_6],
-    feature_bias: Accumulator,
     output_weights: [i16; 2 * HIDDEN_SIZE_6],
     output_bias: i16
 }
@@ -36,35 +34,50 @@ impl NNUE6 {
             output += crelu(input) * i32::from(weight);
         }
 
-        output *= SCALE;
-
-        output /= i32::from(QA) * i32::from(QB);
-
-        output
+        output / i32::from(QA) + output_bias * SCALE / (i32::from(QA) * i32::from(QB))
     }
 }
 
 
 struct Accumulator_6 {
-    values: [i16; HIDDEN_SIZE_6]
+    values: [i16; HIDDEN_SIZE_6],
+    weights: [[i16; HIDDEN_SIZE_6]; INPUT_SIZE_6],
+    bias: [i16; HIDDEN_SIZE_6]
 }
 
 impl Accumulator_6 {
-    pub fn new(net: &NNUE6) -> Self {
-        net.feature_bias
-    }
+    // pub fn new(net: &NNUE6) -> Self {
+    //     net.feature_bias
+    // }
 
-    pub fn add_feature(&mut self, idx: usize, net: &NNUE6) {
-        for (i, d) in self.vals.iter_mut().zip(&net.feature_weights[idx].vals) {
+    pub fn add_feature(&mut self, idx: usize) {
+        for (i, d) in self.vals.iter_mut().zip(weights[idx].vals) {
             *i += *d;
         }
     }
 
-    pub fn remove_feature(&mut self, idx: usize, net: &NNUE6) {
-        for (i, d) in self.vals.iter_mut().zip(&net.feature_weights[idx].vals) {
+    pub fn remove_feature(&mut self, idx: usize) {
+        for (i, d) in self.vals.iter_mut().zip(weights[idx].vals) {
             *i -= *d;
         }
     }
 
-    //TODO add/remove stack?
+    //This assumes the stack is not empty
+    pub fn add_stack(&mut self, stack: Stack, idx: usize, height: usize, toppiece: u8) {
+        let sq = 26 * idx;
+        
+        self.add_feature(sq + toppiece);
+        for h in 1..height-1 {
+            self.add_feature(sq + 4 + 2*h + stack & h);
+        }
+    }
+
+    pub fn remove_stack(&mut self, stack: Stack, idx: usize, height: usize, toppiece: u8) {
+        let sq = 26 * idx;
+        
+        self.remove_feature(sq + toppiece);
+        for h in 1..height-1 {
+            self.remove_feature(sq + 4 + 2*h + stack & h);
+        }
+    }
 }
